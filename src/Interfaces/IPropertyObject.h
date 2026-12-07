@@ -50,20 +50,23 @@ enum {
 typedef	map<int,pair<string, bool> >	PropertyDict_t;		// Maps integer enum value to (string name and true if selectable in the UI)
 
 struct PropertyInfo_t {
-	bool			can_delete;
-	int				can_edit;
+	// All fields are default-initialized: several GetNthPropertyInfo() overrides fill in only prop_name = "." (hidden property)
+	// and return early. Without defaults the rest of the struct is stack garbage, which the property table then used to format
+	// and draw cells - e.g. a huge printf field width that made WED crawl with mixed "on Ground" / "set_AGL" object selections.
+	bool			can_delete = false;
+	int				can_edit = 0;
 
-	int				prop_kind;	//See the anonymous enum at the top
+	int				prop_kind = prop_Int;	//See the anonymous enum at the top
 	string			prop_name;	//Having a prop_name of "." will make this make WED not use this property
-	int				digits;
-	int				decimals;			// Used only for doubles
-	const char *	units;              // unit name to display with property value.
-	int				exclusive;			// The exclusive flag forces an enum set to edit exactly one item at a time (with a fake "none" value shown to the user
+	int				digits = 0;
+	int				decimals = 0;			// Used only for doubles
+	const char *	units = "";             // unit name to display with property value.
+	int				exclusive = 0;		// The exclusive flag forces an enum set to edit exactly one item at a time (with a fake "none" value shown to the user
 										// if nothing is selected.  In other words, it makes an enum set act like an enum.
-	int				synthetic;			// A synthetic property is one built from other properties or other derived data.  It is not necessary
+	int				synthetic = 0;		// A synthetic property is one built from other properties or other derived data.  It is not necessary
 										// to copy it to clone the object.  Examples: length of a runwy (specified by end points), airport node line markings
 										// (a sub-filter of all attributes) and taxiway lines (the union of all child line markings).
-	int				domain;				// used only for prop_kind = prop_Enum and prop_EnumSet
+	int				domain = 0;			// used only for prop_kind = prop_Enum and prop_EnumSet
 };
 
 struct	PropertyVal_t {

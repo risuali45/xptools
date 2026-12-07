@@ -59,6 +59,14 @@
 
 inline int count_strs(const char ** p) { if (!p) return 0; int n = 0; while(*p) ++p, ++n; return n; }
 
+// A property whose info comes back with an empty name or a name starting with '.' is hidden for this particular object
+// (e.g. "Elevation" on an object that is "on Ground"). With a mixed selection the row still exists because another selected
+// object shows it, so every cell accessor has to treat such a property as "not present" for this object.
+static inline bool IsHiddenProp(const PropertyInfo_t& info)
+{
+	return info.prop_name.empty() || info.prop_name[0] == '.';
+}
+
 static bool AnyLocked(WED_Thing * t)
 {
 	if (t == NULL) return false;
@@ -150,7 +158,7 @@ void	WED_PropertyTable::GetCellContent(
 						int							cell_y,
 						GUI_CellContent&			the_content)
 {
-	char buf[100], fmt[16];
+	char buf[100], fmt[32];
 
 	// By the end of this we need to have filled the_content out with
 	//  1. Abilities - can_edit, can_disclose, can_drag, etc...
@@ -190,6 +198,8 @@ void	WED_PropertyTable::GetCellContent(
 	PropertyInfo_t	inf;
 	PropertyVal_t	val;
 	t->GetNthPropertyInfo(idx,inf);
+	if (IsHiddenProp(inf))
+		return;            // property not applicable to this object - leave the cell empty
 	t->GetNthProperty(idx, val);
 
 	the_content.can_select = mSelOnly ? 0 : 1;
@@ -307,12 +317,14 @@ void	WED_PropertyTable::GetEnumDictionary(
 	out_dictionary.clear();
 	WED_Thing * t = FetchNth(mVertical ? cell_x : cell_y);
 
+	if (t == NULL) return;
 	int idx = t->FindProperty(mColNames[mVertical ? cell_y : cell_x].c_str());
 	if (idx == -1) return;
 
-	t->GetNthPropertyDict(idx, out_dictionary);
 	PropertyInfo_t info;
 	t->GetNthPropertyInfo(idx,info);
+	if (IsHiddenProp(info)) return;
+	t->GetNthPropertyDict(idx, out_dictionary);
 	if(info.prop_kind == prop_EnumSet)
 	if(info.exclusive)
 		out_dictionary.insert(GUI_EnumDictionary::value_type(0,make_pair(string("None"),true)));
@@ -364,6 +376,7 @@ void	WED_PropertyTable::AcceptEdit(
 		PropertyInfo_t	inf;
 		PropertyVal_t	val;
 		t->GetNthPropertyInfo(idx,inf);
+		if (IsHiddenProp(inf)) continue;      // don't silently edit hidden values (e.g. Elevation of "on Ground" objects) via apply-to-all
 
 		if (inf.prop_kind == prop_Int		&& content.content_type != gui_Cell_Integer	)	continue;
 		if (inf.prop_kind == prop_Double	&& content.content_type != gui_Cell_Double	)	continue;
