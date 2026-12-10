@@ -22,6 +22,7 @@
  */
 
 #include "WED_MapPreviewPane.h"
+#include "WED_GISComposite.h"
 
 #include <proj.h>
 #include "GUI_Fonts.h"
@@ -94,7 +95,10 @@ static void DrawVisFor(WED_MapLayer * layer, const Bbox2& bounds, const WED_MapZ
 			++stats->numSizeTestsComposite;
 #endif
 			Bbox2 bboxLL;
-			what->GetBounds(gis_Geo, bboxLL);
+			if (auto comp = dynamic_cast<WED_GISComposite*>(what))
+				comp->GetVisualBounds(bboxLL);       // use drawn size, not just anchor points - see WED_Map::DrawVisFor
+			else
+				what->GetBounds(gis_Geo, bboxLL);
 			Point2 p1 = zoomer.LLToPixel(bboxLL.p1);
 			Point2 p2 = zoomer.LLToPixel(bboxLL.p2);
 			if (zoomer.PixelSize(bboxLL) > TOO_SMALL_TO_GO_IN || (p1 == p2) || depth == 0)	// Why p1 == p2?  If the composite contains ONLY ONE POINT it is zero-size.  We'd LOD out.  But if

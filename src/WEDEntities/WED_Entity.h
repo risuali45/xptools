@@ -101,7 +101,8 @@
 enum {
 	cache_Spatial = 1,
 	cache_Topological = 2,
-	cache_All = 3
+	cache_Visual = 4,			// visual (drawn) extent of composites - always invalidated together with cache_Spatial
+	cache_All = 7
 };
 
 class	WED_Entity : public WED_Thing {

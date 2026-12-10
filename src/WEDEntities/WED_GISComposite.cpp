@@ -22,6 +22,7 @@
  */
 
 #include "WED_GISComposite.h"
+#include "WED_ObjPlacement.h"
 
 TRIVIAL_COPY(WED_GISComposite, WED_Entity)
 
@@ -54,6 +55,32 @@ void			WED_GISComposite::GetBounds		(GISLayer_t l, Bbox2&  bounds) const
 {
 	RebuildCache(CacheBuild(cache_Spatial|cache_Topological));
 	bounds = (l == gis_UV) ? mCacheBoundsUV : mCacheBounds;
+}
+
+void			WED_GISComposite::GetVisualBounds(Bbox2& bounds) const
+{
+	RebuildCache(CacheBuild(cache_Spatial|cache_Topological));
+	if (CacheBuild(cache_Visual))
+	{
+		mCacheVisualBounds = mCacheBounds;
+		for (auto ent : mEntities)
+		{
+			if (auto comp = dynamic_cast<const WED_GISComposite*>(ent))
+			{
+				Bbox2 child;
+				comp->GetVisualBounds(child);
+				mCacheVisualBounds += child;
+			}
+			else if (auto obj = dynamic_cast<const WED_ObjPlacement*>(ent))
+			{
+				Point2 loc;
+				obj->GetLocation(gis_Geo, loc);
+				double r = obj->GetVisibleDeg();       // cached per object, pessimistic radius of the model in degrees
+				mCacheVisualBounds += Bbox2(loc - Vector2(r, r), loc + Vector2(r, r));
+			}
+		}
+	}
+	bounds = mCacheVisualBounds;
 }
 
 // This fixes a nasty WED quirk: GIS composites "accumulate" their children's space, even if the children

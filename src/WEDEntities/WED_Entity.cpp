@@ -85,6 +85,7 @@ void	WED_Entity::CacheInval(int flags)
 	// BEN SAYS: theoretically speaking, if we are invalid, we MUST have invalidated our
 	// parents previously.  So...do not run up the parent chain if we are already invalid,
 	// to prevent NlogN time access to N operations on entities.
+	if (flags & cache_Spatial) flags |= cache_Visual;   // anything that moves also changes what is drawn where
 	int new_invals = flags & cache_valid_;
 	
 	if (new_invals)

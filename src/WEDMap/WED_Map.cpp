@@ -22,6 +22,7 @@
  */
 
 #include "WED_Map.h"
+#include "WED_GISComposite.h"
 #include "WED_MapLayer.h"
 #include "WED_MapToolNew.h"
 #include "WED_ToolUtils.h"
@@ -368,6 +369,16 @@ void		WED_Map::Draw(GUI_GraphState * state)
 
 }
 
+// Size used for the "too small to go in" test: what the composite actually draws, not just where its anchor points are.
+// Otherwise many big objects stacked at the same spot make their whole group vanish from the map.
+static void GetLODBounds(IGISEntity * what, Bbox2& b)
+{
+	if (auto comp = dynamic_cast<WED_GISComposite*>(what))
+		comp->GetVisualBounds(b);
+	else
+		what->GetBounds(gis_Geo, b);
+}
+
 void		WED_Map::DrawVisFor(WED_MapLayer * layer, int current, const Bbox2& bounds, IGISEntity * what, GUI_GraphState * g, ISelection * sel, int depth)
 {
 	if(!what->Cull(bounds))	return;
@@ -380,7 +391,7 @@ void		WED_Map::DrawVisFor(WED_MapLayer * layer, int current, const Bbox2& bounds
 	if (what->GetGISClass() == gis_Composite && (c = SAFE_CAST(IGISComposite, what)) != NULL)
 	{
 		Bbox2	on_screen;
-		what->GetBounds(gis_Geo, on_screen);
+		GetLODBounds(what, on_screen);
 //		on_screen.expand(GLOBAL_WED_ART_ASSET_FUDGE_FACTOR);
 		Point2 p1 = this->LLToPixel(on_screen.p1);
 		Point2 p2 = this->LLToPixel(on_screen.p2);
@@ -408,7 +419,7 @@ void		WED_Map::DrawStrFor(WED_MapLayer * layer, int current, const Bbox2& bounds
 	if (what->GetGISClass() == gis_Composite && (c = SAFE_CAST(IGISComposite, what)) != NULL)
 	{
 		Bbox2	on_screen;
-		what->GetBounds(gis_Geo, on_screen);
+		GetLODBounds(what, on_screen);
 //		on_screen.expand(GLOBAL_WED_ART_ASSET_FUDGE_FACTOR);
 
 		if(PixelSize(on_screen) > TOO_SMALL_TO_GO_IN || on_screen.is_point() || depth == 0)

@@ -49,12 +49,18 @@ public:
 	virtual	int				GetNumEntities(void ) const;
 	virtual	IGISEntity *	GetNthEntity  (int n) const;
 
+	// Bounds of everything this composite *draws*, i.e. GetBounds() grown by the size of the art assets
+	// (objects/AGPs) inside it. Used by the map's "too small to go in" level-of-detail test, so a group of large
+	// models that all share (nearly) the same anchor point is not mistaken for something tiny and skipped.
+			void			GetVisualBounds(Bbox2& bounds) const;
+
 private:
 
 			void			RebuildCache(int flags) const;
 
 	mutable	Bbox2					mCacheBounds;
 	mutable	Bbox2					mCacheBoundsUV;
+	mutable	Bbox2					mCacheVisualBounds;
 	mutable	bool					mHasUV;
 	mutable	vector<IGISEntity *>	mEntities;
 
